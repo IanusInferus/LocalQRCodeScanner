@@ -1,0 +1,36 @@
+<resources>
+<string name="app_name">Local QR Code Scanner</string>
+<string name="scan">Scan</string><string name="generate">Generate</string>
+<string name="import_image">IMPORT</string><string name="start_camera">START</string>
+<string name="stop_camera">STOP</string>
+<string name="start_camera_description">Start camera</string>
+<string name="stop_camera_description">Stop camera</string>
+<string name="torch_description">Toggle torch</string>
+<string name="import_image_description">Import image</string>
+<string name="camera_zoom">Camera zoom</string>
+<string name="zoom_ratio">Zoom: %1$.1f&#215;</string>
+<string name="torch">TORCH</string>
+<string name="view_result">RESULT</string>
+<string name="result_title">QR result</string>
+<string name="back_to_scan">Back</string>
+<string name="camera_hint">Start the camera or select an image to scan a QR code.</string>
+<string name="scanning">Point the camera at a QR code.</string>
+<string name="scan_captured">QR code captured. Start the camera to scan again.</string>
+<string name="captured_frame">Captured QR camera image</string>
+<string name="imported_frame">Imported QR image</string>
+<string name="image_loaded">Imported image. Start the camera to scan a new code.</string>
+<string name="camera_denied">Camera access is unavailable. You can still import an image or generate a QR code. Enable camera access in app settings if needed.</string>
+<string name="camera_error">Could not start the camera. Try importing an image.</string>
+<string name="working">Processing...</string><string name="no_qr">No QR code found in this image.</string>
+<string name="image_error">Could not read this image.</string><string name="result">QR content</string>
+<string name="copy">Copy</string><string name="copied">Copied</string><string name="share">Share</string>
+<string name="open_link">OPEN</string><string name="open_with">OPEN WITH</string>
+<string name="no_browser">No app is available to open this link.</string>
+<string name="input_hint">Text or URL</string><string name="empty_input">Enter text to generate a QR code.</string>
+<string name="encode_error">Could not generate a QR code.\n%1$s</string>
+<string name="text_count">UTF-8 bytes: %1$d / %2$d</string>
+<string name="save_png">Save PNG</string><string name="saved">PNG saved</string>
+<string name="file_error">Could not save or share this file.</string><string name="qr_preview">Generated QR code</string>
+<string name="about">About</string>
+<string name="about_text">Local QR Code Scanner\n\nUses CameraX (Apache 2.0) and ZXing-C++ (Apache 2.0).\n\nScanning and generation run on your device. Only camera permission is requested. No scan history is stored. Content is shared or opened only when you choose.</string>
+</resources>

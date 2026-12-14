@@ -1,0 +1,10 @@
+<resources>
+    <item name="camera_area" type="id" />
+    <item name="camera_preview" type="id" />
+    <item name="camera_zoom" type="id" />
+    <item name="result_open" type="id" />
+    <item name="result_back" type="id" />
+    <item name="result_text" type="id" />
+    <item name="result_browser" type="id" />
+    <item name="result_open_with" type="id" />
+</resources>
