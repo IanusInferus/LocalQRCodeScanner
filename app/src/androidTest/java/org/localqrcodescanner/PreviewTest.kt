@@ -5,6 +5,9 @@ import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.content.res.Configuration
+import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
 import android.app.Activity
 import android.app.Instrumentation
 import android.view.View
@@ -83,6 +86,55 @@ class PreviewTest {
         importAndCheck(bitmap, null)
     }
 
+    @Test fun pastedImageOpensResult() {
+        withQrImage { uri, bitmap ->
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity { it.pasteImage(ClipData.newRawUri("QR", uri)) }
+                checkIncomingImage(scenario, bitmap)
+            }
+        }
+    }
+
+    @Test fun sharedImageOpensResultOnce() {
+        withQrImage { uri, bitmap ->
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val share = Intent(Intent.ACTION_SEND).apply {
+                setPackage(context.packageName)
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            assertEquals(MainActivity::class.java.name, share.resolveActivity(context.packageManager)?.className)
+            share.setClass(context, MainActivity::class.java)
+            ActivityScenario.launch<MainActivity>(share).use { scenario ->
+                checkIncomingImage(scenario, bitmap)
+                scenario.recreate()
+                assertPreview(scenario, R.string.imported_frame, bitmap)
+                assertEquals(1, resultMonitor.hits)
+            }
+        }
+    }
+
+    private fun checkIncomingImage(scenario: ActivityScenario<MainActivity>, bitmap: Bitmap) {
+        waitForPreview(scenario)
+        assertPreview(scenario, R.string.imported_frame, bitmap)
+        assertEquals(1, resultMonitor.hits)
+    }
+
+    private fun withQrImage(check: (Uri, Bitmap) -> Unit) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val bitmap = QrEngine.generate("Incoming QR")
+        val file = File(context.cacheDir, "shared/incoming-test.png")
+        try {
+            file.parentFile!!.mkdirs()
+            file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            check(FileProvider.getUriForFile(context, "${context.packageName}.files", file), bitmap)
+        } finally {
+            file.delete()
+            bitmap.recycle()
+        }
+    }
+
     @Test fun rectangularCapturedFrameKeepsItsProportions() {
         val bitmap = Bitmap.createBitmap(480, 640, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.GREEN) }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -141,8 +193,13 @@ class PreviewTest {
             val actual = (image.drawable as BitmapDrawable).bitmap
             assertTrue("Preview pixels changed", expected.sameAs(actual))
             val area = activity.findViewById<View>(R.id.camera_area)
+            // Android can defer layout of replacement views while the display sleeps.
+            if (!area.isLaidOut && area.display?.state != android.view.Display.STATE_ON) {
+                area.measure(View.MeasureSpec.makeMeasureSpec(activity.resources.displayMetrics.widthPixels,
+                    View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            }
             assertEquals("Preview frame must match the image ratio",
-                expected.width.toFloat() / expected.height, area.width.toFloat() / area.height, 0.003f)
+                expected.width.toFloat() / expected.height, area.measuredWidth.toFloat() / area.measuredHeight, 0.003f)
             assertEquals(ImageView.ScaleType.FIT_CENTER, image.scaleType)
         }
     }

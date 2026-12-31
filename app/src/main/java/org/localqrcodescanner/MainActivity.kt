@@ -3,6 +3,8 @@ package org.localqrcodescanner
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ContentResolver
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -28,6 +30,8 @@ import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
@@ -56,6 +60,7 @@ class MainActivity : AppCompatActivity() {
     private var pendingExport: Bitmap? = null
     private var pendingExportText: String? = null
     private var busy = false
+    private var pendingImport: Uri? = null
     private lateinit var root: LinearLayout
     private lateinit var body: LinearLayout
     private lateinit var status: TextView
@@ -99,9 +104,40 @@ class MainActivity : AppCompatActivity() {
         zoomRatio = state?.getFloat("zoomRatio", 1f) ?: 1f
         drawScreen()
         if (generating) generatedText?.let { generate(it) }
+        else if (state != null) state.getString("pendingImport")?.let { importImage(it.toUri()) }
+        else receiveImage(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == Intent.ACTION_SEND && !busy) {
+            if (generating) switchMode(false)
+            receiveImage(intent)
+        }
+    }
+
+    private fun receiveImage(intent: Intent) {
+        if (intent.action != Intent.ACTION_SEND) return
+        val uri = runCatching {
+            require(intent.type?.startsWith("image/") == true)
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                ?: intent.clipData?.contentUri()
+        }.getOrNull()
+        if (uri?.scheme == ContentResolver.SCHEME_CONTENT) importImage(uri)
+        else status.setText(R.string.image_error)
+    }
+
+    private fun ClipData.contentUri(): Uri? = (0 until itemCount).firstNotNullOfOrNull {
+        getItemAt(it).uri?.takeIf { uri -> uri.scheme == ContentResolver.SCHEME_CONTENT }
+    }
+
+    internal fun pasteImage(clip: ClipData?) {
+        val uri = clip?.contentUri()
+        if (uri != null) importImage(uri) else toast(R.string.no_clipboard_image)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pendingImport", pendingImport?.toString())
         outState.putBoolean("generating", generating)
         outState.putString("input", inputText)
         outState.putString("result", resultText)
@@ -236,11 +272,17 @@ class MainActivity : AppCompatActivity() {
             isEnabled = false
             contentDescription = getString(R.string.torch_description)
         }
-        cameraButtons.addCameraButton(R.string.import_image) {
+        body.addView(cameraButtons, LinearLayout.LayoutParams(-1, dp(48)))
+        val imageButtons = LinearLayout(this)
+        imageButtons.addCameraButton(R.string.import_image) {
             stopCamera()
             try { imagePicker.launch(arrayOf("image/*")) } catch (_: ActivityNotFoundException) { toast(R.string.image_error) }
         }.apply { contentDescription = getString(R.string.import_image_description) }
-        body.addView(cameraButtons, LinearLayout.LayoutParams(-1, dp(48)))
+        imageButtons.addCameraButton(R.string.paste_image) {
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            pasteImage(runCatching { clipboard.primaryClip }.getOrNull())
+        }.apply { contentDescription = getString(R.string.paste_image_description) }
+        body.addView(imageButtons, LinearLayout.LayoutParams(-1, dp(48)))
         resultText?.let { text ->
             body.addButton(R.string.view_result) { openResult(text) }.id = R.id.result_open
         }
@@ -375,6 +417,7 @@ class MainActivity : AppCompatActivity() {
 
     internal fun importImage(uri: Uri) {
         stopCamera()
+        pendingImport = uri
         scanFrame.bitmap = null
         resultText = null
         busy = true
@@ -403,6 +446,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             busy = false
+            pendingImport = null
             resultText = result.getOrNull()?.first
             scanFrame.bitmap = result.getOrNull()?.second
             scanFrame.imported = true

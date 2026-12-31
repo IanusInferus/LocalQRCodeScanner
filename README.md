@@ -7,12 +7,14 @@ Only **android.permission.CAMERA** is requested.
 - Adjust zoom with a slider while scanning. An empty stopped camera view is black.
 - Pinch with two fingers on the live camera preview to zoom; the slider and ratio
   stay synchronized with the camera.
-- Zoom text and slider share one row; START/STOP, TORCH and IMPORT share the next.
+- Zoom text and slider share one row. START/STOP and TORCH sit above IMPORT and PASTE.
 - Preview starts at 3:4 in portrait (4:3 in landscape), then follows the camera's actual upright aspect ratio.
   Captured and imported images keep their own proportions without cropping.
 - Keep the captured camera image visible with its result; Start camera resumes
   scanning. The captured image stays in memory only.
 - Import a QR image through Android's system document picker.
+- Copy an image and tap **PASTE** on the Scan tab, or share a single image
+  from another app to **Local QR Code Scanner** to scan it immediately.
 - Imported images remain visible in the preview, including images with no QR.
 - Read and copy results, or explicitly share them with another app.
 - Successful scans open a separate result screen. Back returns to the retained
@@ -64,6 +66,8 @@ Image import and generation work without camera permission. Camera access stops
 when leaving the scanning screen or the app.
 
 Import uses Android's system document picker and accesses only the selected URI.
+Paste reads the clipboard only when you tap **PASTE**. Paste and incoming
+shares use Android content URIs. Copied text and web links are never fetched.
 PNG export uses the system Save as picker. Image sharing writes a PNG in the
 app's private cache and grants the chosen recipient temporary read access.
 The most recently shared PNG may remain cached until Android clears the cache
